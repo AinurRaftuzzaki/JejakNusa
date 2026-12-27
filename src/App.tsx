@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { AlertCircle, MapPin, RefreshCw } from 'lucide-react';
-import { ChoroplethLegend, IndicatorSelector, IndonesiaMap } from '@/components';
+import { ChoroplethLegend, IndicatorSelector, IndonesiaMap, YearSlider } from '@/components';
 import { dataset, getIndicatorById, getProvinceValue } from '@/data';
 import { GEO_SOURCE_METADATA } from '@/data/geo-metadata';
 import { useProvincesGeoJson } from '@/hooks';
@@ -61,13 +61,14 @@ export function App() {
             </div>
           </div>
           <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-            Fase 5 · Tooltip &amp; Highlight
+            Fase 6 · Time Slider &amp; Animasi Tahun
           </span>
         </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
         <IndicatorSelector />
+        <YearSlider />
 
         {loading && (
           <div
