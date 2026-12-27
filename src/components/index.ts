@@ -1,5 +1,6 @@
 export { ChoroplethLegend } from './ChoroplethLegend';
 export { ComparisonPanel } from './ComparisonPanel';
+export { FilterToolbar } from './FilterToolbar';
 export { IndicatorSelector } from './IndicatorSelector';
 export { IndonesiaMap } from './IndonesiaMap';
 export { MapHighlightLayer } from './MapHighlightLayer';

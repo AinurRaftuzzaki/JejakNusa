@@ -8,9 +8,10 @@ import { useMapStore } from '@/store';
 
 export interface RankingBarChartProps {
   colorByCode: Record<string, string>;
+  matchedProvinceIds: Set<string>;
 }
 
-export function RankingBarChart({ colorByCode }: RankingBarChartProps) {
+export function RankingBarChart({ colorByCode, matchedProvinceIds }: RankingBarChartProps) {
   const indicatorId = useMapStore((s) => s.indicatorId);
   const year = useMapStore((s) => s.year);
   const hoveredProvinceId = useMapStore((s) => s.hoveredProvinceId);
@@ -48,7 +49,12 @@ export function RankingBarChart({ colorByCode }: RankingBarChartProps) {
     return { items: ranked, barScale: scale };
   }, [indicatorId, year, ascending, reverseOrder]);
 
-  const visibleItems = showAll ? items : items.slice(0, 10);
+  const filteredItems = useMemo(
+    () => items.filter((item) => matchedProvinceIds.has(item.province.id)),
+    [items, matchedProvinceIds],
+  );
+
+  const visibleItems = showAll ? filteredItems : filteredItems.slice(0, 10);
 
   return (
     <section
@@ -87,80 +93,86 @@ export function RankingBarChart({ colorByCode }: RankingBarChartProps) {
             }}
             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            {showAll ? 'Tampilkan 10' : `Semua (${String(items.length)})`}
+            {showAll ? 'Tampilkan 10' : `Semua (${String(filteredItems.length)})`}
           </button>
         </div>
       </div>
 
-      <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
-        {visibleItems.map(({ province, value, rank }) => {
-          const isHovered = hoveredProvinceId === province.id;
-          const isSelected = selectedProvinceId === province.id;
-          const widthPct = value !== null ? barScale(value) : 0;
-          const barColor = colorByCode[province.id] ?? '#94a3b8';
+      {filteredItems.length === 0 ? (
+        <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          Tidak ada provinsi yang cocok dengan pencarian atau rentang nilai saat ini.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
+          {visibleItems.map(({ province, value, rank }) => {
+            const isHovered = hoveredProvinceId === province.id;
+            const isSelected = selectedProvinceId === province.id;
+            const widthPct = value !== null ? barScale(value) : 0;
+            const barColor = colorByCode[province.id] ?? '#94a3b8';
 
-          return (
-            <li key={province.id}>
-              <button
-                type="button"
-                onMouseEnter={() => {
-                  setHoveredProvinceId(province.id);
-                }}
-                onMouseLeave={() => {
-                  setHoveredProvinceId(null);
-                }}
-                onFocus={() => {
-                  setHoveredProvinceId(province.id);
-                }}
-                onBlur={() => {
-                  setHoveredProvinceId(null);
-                }}
-                onClick={() => {
-                  setSelectedProvinceId(isSelected ? null : province.id);
-                }}
-                aria-pressed={isSelected}
-                aria-label={`${rank !== null ? `Peringkat ${String(rank)} ` : ''}${province.name}: ${
-                  value !== null
-                    ? `${formatNumber(value, indicator.decimals)} ${indicator.unit}`
-                    : 'Data tidak tersedia'
-                }`}
-                className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-xs transition ${
-                  isSelected
-                    ? 'border-teal-600 bg-teal-50/90 dark:border-teal-500 dark:bg-teal-950/60'
-                    : isHovered
-                      ? 'border-slate-300 bg-slate-100/90 dark:border-slate-600 dark:bg-slate-800'
-                      : 'border-transparent bg-slate-50/60 hover:bg-slate-100/70 dark:bg-slate-800/40 dark:hover:bg-slate-800/80'
-                }`}
-              >
-                <span className="w-7 shrink-0 font-mono text-[11px] font-semibold text-slate-500 tabular-nums dark:text-slate-400">
-                  {rank !== null ? `#${String(rank)}` : '—'}
-                </span>
+            return (
+              <li key={province.id}>
+                <button
+                  type="button"
+                  onMouseEnter={() => {
+                    setHoveredProvinceId(province.id);
+                  }}
+                  onMouseLeave={() => {
+                    setHoveredProvinceId(null);
+                  }}
+                  onFocus={() => {
+                    setHoveredProvinceId(province.id);
+                  }}
+                  onBlur={() => {
+                    setHoveredProvinceId(null);
+                  }}
+                  onClick={() => {
+                    setSelectedProvinceId(isSelected ? null : province.id);
+                  }}
+                  aria-pressed={isSelected}
+                  aria-label={`${rank !== null ? `Peringkat ${String(rank)} ` : ''}${province.name}: ${
+                    value !== null
+                      ? `${formatNumber(value, indicator.decimals)} ${indicator.unit}`
+                      : 'Data tidak tersedia'
+                  }`}
+                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    isSelected
+                      ? 'border-teal-600 bg-teal-50/90 dark:border-teal-500 dark:bg-teal-950/60'
+                      : isHovered
+                        ? 'border-slate-300 bg-slate-100/90 dark:border-slate-600 dark:bg-slate-800'
+                        : 'border-transparent bg-slate-50/60 hover:bg-slate-100/70 dark:bg-slate-800/40 dark:hover:bg-slate-800/80'
+                  }`}
+                >
+                  <span className="w-7 shrink-0 font-mono text-[11px] font-semibold text-slate-500 tabular-nums dark:text-slate-400">
+                    {rank !== null ? `#${String(rank)}` : '—'}
+                  </span>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium text-slate-800 dark:text-slate-100">
-                      {province.name}
-                    </span>
-                    <span className="shrink-0 font-semibold text-slate-900 tabular-nums dark:text-white">
-                      {value !== null ? formatNumber(value, indicator.decimals) : '—'}
-                    </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium text-slate-800 dark:text-slate-100">
+                        {province.name}
+                      </span>
+                      <span className="shrink-0 font-semibold text-slate-900 tabular-nums dark:text-white">
+                        {value !== null ? formatNumber(value, indicator.decimals) : '—'}
+                      </span>
+                    </div>
+
+                    <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/70">
+                      <div
+                        className="h-full rounded-full transition-[width,background-color] duration-300"
+                        style={{
+                          width: `${String(Math.max(value !== null ? 4 : 0, widthPct))}%`,
+                          backgroundColor: barColor,
+                        }}
+                      />
+                    </div>
                   </div>
-
-                  <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/70">
-                    <div
-                      className="h-full rounded-full transition-[width,background-color] duration-300"
-                      style={{
-                        width: `${String(Math.max(value !== null ? 4 : 0, widthPct))}%`,
-                        backgroundColor: barColor,
-                      }}
-                    />
-                  </div>
-                </div>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

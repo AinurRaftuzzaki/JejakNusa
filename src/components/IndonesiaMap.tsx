@@ -27,6 +27,7 @@ export interface IndonesiaMapProps {
   colorByCode: Record<string, string>;
   valueByCode: Record<string, number | null>;
   ranksByCode: Record<string, ProvinceRankInfo>;
+  matchedProvinceIds: Set<string>;
   indicatorId: IndicatorId;
   indicatorName: string;
   unit: string;
@@ -50,6 +51,7 @@ function IndonesiaMapComponent({
   colorByCode,
   valueByCode,
   ranksByCode,
+  matchedProvinceIds,
   indicatorId,
   indicatorName,
   unit,
@@ -255,6 +257,7 @@ function IndonesiaMapComponent({
             {projectedPaths.map((province) => {
               const fillColor = colorByCode[province.code] ?? '#e2e8f0';
               const value = valueByCode[province.code];
+              const isMatched = matchedProvinceIds.has(province.code);
               const formattedValue =
                 typeof value === 'number'
                   ? `${formatNumber(value, decimals)} ${unit}`
@@ -265,13 +268,14 @@ function IndonesiaMapComponent({
                   key={province.code}
                   d={province.d}
                   fill={fillColor}
+                  fillOpacity={isMatched ? 1 : 0.18}
                   vectorEffect="non-scaling-stroke"
                   tabIndex={0}
                   role="button"
                   aria-label={`${province.name}: ${formattedValue}`}
                   data-province-code={province.code}
                   data-province-name={province.name}
-                  className="cursor-pointer stroke-white stroke-[0.75] transition-[fill] duration-200 focus:outline-none dark:stroke-slate-900"
+                  className="cursor-pointer stroke-white stroke-[0.75] transition-[fill,fill-opacity] duration-200 focus:outline-none dark:stroke-slate-900"
                 />
               );
             })}

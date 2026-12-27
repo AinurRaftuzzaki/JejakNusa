@@ -125,27 +125,27 @@ export function ProvinceDetailPanel({ ranksByCode }: ProvinceDetailPanelProps) {
             : 'Bandingkan Provinsi Ini'}
       </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            toggleComparisonId(province.id);
-          }}
-          disabled={!comparisonIds.includes(province.id) && comparisonIds.length >= 3}
-          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-            comparisonIds.includes(province.id)
-              ? 'border-teal-600 bg-teal-600 text-white hover:bg-teal-700 dark:border-teal-500 dark:bg-teal-500'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-          }`}
-        >
-          <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
-          {comparisonIds.includes(province.id)
-            ? 'Hapus dari Perbandingan'
-            : comparisonIds.length >= 3
-              ? 'Maksimal 3 Provinsi Terpilih'
-              : 'Bandingkan Provinsi Ini'}
-        </button>
+      <button
+        type="button"
+        onClick={() => {
+          toggleComparisonId(province.id);
+        }}
+        disabled={!comparisonIds.includes(province.id) && comparisonIds.length >= 3}
+        className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+          comparisonIds.includes(province.id)
+            ? 'border-teal-600 bg-teal-600 text-white hover:bg-teal-700 dark:border-teal-500 dark:bg-teal-500'
+            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+        }`}
+      >
+        <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+        {comparisonIds.includes(province.id)
+          ? 'Hapus dari Perbandingan'
+          : comparisonIds.length >= 3
+            ? 'Maksimal 3 Provinsi Terpilih'
+            : 'Bandingkan Provinsi Ini'}
+      </button>
 
-        {/* Nilai Utama & Peringkat */}
+      {/* Nilai Utama & Peringkat */}
       <div className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/60">
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
           {indicator.name} ({year})

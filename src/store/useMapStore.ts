@@ -9,12 +9,17 @@ interface MapStoreState {
   hoveredProvinceId: string | null;
   selectedProvinceId: string | null;
   comparisonIds: string[];
+  searchQuery: string;
+  valueRange: [number, number] | null;
   setIndicatorId: (indicatorId: IndicatorId) => void;
   setYear: (year: number) => void;
   setHoveredProvinceId: (provinceId: string | null) => void;
   setSelectedProvinceId: (provinceId: string | null) => void;
   toggleComparisonId: (provinceId: string) => void;
   clearComparison: () => void;
+  setSearchQuery: (query: string) => void;
+  setValueRange: (range: [number, number] | null) => void;
+  resetFilters: () => void;
 }
 
 export const useMapStore = create<MapStoreState>((set) => ({
@@ -23,8 +28,10 @@ export const useMapStore = create<MapStoreState>((set) => ({
   hoveredProvinceId: null,
   selectedProvinceId: null,
   comparisonIds: [],
+  searchQuery: '',
+  valueRange: null,
   setIndicatorId: (indicatorId) => {
-    set({ indicatorId });
+    set({ indicatorId, valueRange: null });
   },
   setYear: (year) => {
     set({ year });
@@ -48,5 +55,14 @@ export const useMapStore = create<MapStoreState>((set) => ({
   },
   clearComparison: () => {
     set({ comparisonIds: [] });
+  },
+  setSearchQuery: (searchQuery) => {
+    set({ searchQuery });
+  },
+  setValueRange: (valueRange) => {
+    set({ valueRange });
+  },
+  resetFilters: () => {
+    set({ searchQuery: '', valueRange: null });
   },
 }));
