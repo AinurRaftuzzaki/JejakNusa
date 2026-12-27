@@ -69,7 +69,7 @@ export function App() {
             </div>
           </div>
           <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-            Fase 7 · Panel Detail Provinsi
+            Fase 8 · Zoom, Pan &amp; Reset
           </span>
         </div>
       </header>
