@@ -1,12 +1,44 @@
+import { useMemo } from 'react';
 import { AlertCircle, MapPin, RefreshCw } from 'lucide-react';
-import { IndonesiaMap } from '@/components';
-import { dataset } from '@/data';
+import { ChoroplethLegend, IndicatorSelector, IndonesiaMap } from '@/components';
+import { dataset, getIndicatorById, getProvinceValue } from '@/data';
 import { GEO_SOURCE_METADATA } from '@/data/geo-metadata';
 import { useProvincesGeoJson } from '@/hooks';
+import { computeIndicatorDomain, createChoroplethScale } from '@/lib/choropleth';
 import { formatNumber } from '@/lib/format';
+import { useMapStore } from '@/store';
 
 export function App() {
   const { data: geojson, loading, error, retry } = useProvincesGeoJson();
+  const indicatorId = useMapStore((s) => s.indicatorId);
+  const year = useMapStore((s) => s.year);
+
+  const indicator = getIndicatorById(indicatorId);
+
+  const { bins, colorByCode, valueByCode, hasMissingData } = useMemo(() => {
+    const domain = computeIndicatorDomain(dataset.provinces, indicatorId, year);
+    const scale = createChoroplethScale(domain, indicator.colorScheme, indicator.decimals, 5);
+
+    const colors: Record<string, string> = {};
+    const values: Record<string, number | null> = {};
+    let missing = false;
+
+    for (const province of dataset.provinces) {
+      const val = getProvinceValue(province, indicatorId, year);
+      values[province.id] = val;
+      colors[province.id] = scale.getColor(val, false);
+      if (val === null) {
+        missing = true;
+      }
+    }
+
+    return {
+      bins: scale.bins,
+      colorByCode: colors,
+      valueByCode: values,
+      hasMissingData: missing,
+    };
+  }, [indicatorId, year, indicator.colorScheme, indicator.decimals]);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -19,17 +51,20 @@ export function App() {
             <div>
               <h1 className="text-lg font-bold tracking-tight">JejakNusa</h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Peta Data Interaktif Indonesia · {formatNumber(dataset.provinces.length)} Provinsi
+                Peta Data Interaktif Indonesia · {formatNumber(dataset.provinces.length)} Provinsi (
+                {year})
               </p>
             </div>
           </div>
           <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-            Fase 3 · Peta GeoJSON
+            Fase 4 · Choropleth &amp; Indikator
           </span>
         </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
+        <IndicatorSelector />
+
         {loading && (
           <div
             role="status"
@@ -61,13 +96,39 @@ export function App() {
           </div>
         )}
 
-        {!loading && !error && geojson && <IndonesiaMap geojson={geojson} />}
+        {!loading && !error && geojson && (
+          <>
+            <IndonesiaMap
+              geojson={geojson}
+              colorByCode={colorByCode}
+              valueByCode={valueByCode}
+              indicatorName={indicator.name}
+              unit={indicator.unit}
+              decimals={indicator.decimals}
+            />
+            <ChoroplethLegend
+              title={indicator.shortName}
+              unit={indicator.unit}
+              bins={bins}
+              hasMissingData={hasMissingData}
+            />
+          </>
+        )}
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            Data Statistik: <strong>Badan Pusat Statistik (BPS)</strong> (2022–2024)
+            Data Statistik:{' '}
+            <a
+              href={indicator.metadata.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold underline hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              {indicator.metadata.sourceName}
+            </a>{' '}
+            · {indicator.metadata.publication}
           </p>
           <p>
             Peta GeoJSON:{' '}
