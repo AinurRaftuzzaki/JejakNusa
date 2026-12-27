@@ -1,38 +1,88 @@
+import { AlertCircle, MapPin, RefreshCw } from 'lucide-react';
+import { IndonesiaMap } from '@/components';
 import { dataset } from '@/data';
+import { GEO_SOURCE_METADATA } from '@/data/geo-metadata';
+import { useProvincesGeoJson } from '@/hooks';
 import { formatNumber } from '@/lib/format';
 
 export function App() {
+  const { data: geojson, loading, error, retry } = useProvincesGeoJson();
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <main className="max-w-xl text-center">
-        <span className="inline-block rounded-full bg-teal-100 px-3 py-1 text-xs font-semibold tracking-wide text-teal-800 uppercase dark:bg-teal-950 dark:text-teal-300">
-          Fase 2 · Dataset &amp; Metadata BPS
-        </span>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight">JejakNusa</h1>
-        <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
-          Peta data interaktif Indonesia berbentuk choropleth untuk menjelajahi indikator statistik
-          per provinsi.
-        </p>
-        <div className="mt-6 grid grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Provinsi</p>
-            <p className="text-lg font-semibold">{formatNumber(dataset.provinces.length)}</p>
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="border-b border-slate-200 bg-white/80 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 text-white">
+              <MapPin className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h1 className="text-lg font-bold tracking-tight">JejakNusa</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Peta Data Interaktif Indonesia · {formatNumber(dataset.provinces.length)} Provinsi
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Indikator</p>
-            <p className="text-lg font-semibold">{formatNumber(dataset.indicators.length)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Tahun</p>
-            <p className="text-lg font-semibold">
-              {dataset.years[0]}–{dataset.years[dataset.years.length - 1]}
+          <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+            Fase 3 · Peta GeoJSON
+          </span>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
+        {loading && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex h-[360px] flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="h-8 w-8 animate-spin rounded-full border-3 border-teal-600 border-t-transparent" />
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Memuat peta 38 provinsi Indonesia...
             </p>
           </div>
-        </div>
-        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-          Sumber: Badan Pusat Statistik (BPS) · Diambil {dataset.generatedAt}
-        </p>
+        )}
+
+        {!loading && error && (
+          <div
+            role="alert"
+            className="flex h-[360px] flex-col items-center justify-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 text-center dark:border-rose-900/50 dark:bg-rose-950/30"
+          >
+            <AlertCircle className="h-8 w-8 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+            <p className="text-sm font-medium text-rose-800 dark:text-rose-200">{error}</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-700"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Coba Lagi
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && geojson && <IndonesiaMap geojson={geojson} />}
       </main>
+
+      <footer className="border-t border-slate-200 bg-white py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>
+            Data Statistik: <strong>Badan Pusat Statistik (BPS)</strong> (2022–2024)
+          </p>
+          <p>
+            Peta GeoJSON:{' '}
+            <a
+              href={GEO_SOURCE_METADATA.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              {GEO_SOURCE_METADATA.sourceName}
+            </a>{' '}
+            ({GEO_SOURCE_METADATA.license})
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

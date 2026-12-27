@@ -1,2 +1,1 @@
-// Placeholder untuk custom hooks
-export {};
+export { useProvincesGeoJson } from './useProvincesGeoJson';

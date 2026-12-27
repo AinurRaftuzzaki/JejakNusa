@@ -1,2 +1,1 @@
-// Placeholder untuk komponen UI dan visualisasi
-export {};
+export { IndonesiaMap } from './IndonesiaMap';
