@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { AlertCircle, MapPin, RefreshCw } from 'lucide-react';
 import {
   ChoroplethLegend,
+  ComparisonPanel,
   IndicatorSelector,
   IndonesiaMap,
   ProvinceDetailPanel,
@@ -70,7 +71,7 @@ export function App() {
             </div>
           </div>
           <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-            Fase 9 · Bar Chart Peringkat Tersinkron
+            Fase 10 · Mode Perbandingan Provinsi
           </span>
         </div>
       </header>
@@ -143,6 +144,7 @@ export function App() {
             </div>
 
             <RankingBarChart colorByCode={colorByCode} />
+            <ComparisonPanel />
           </>
         )}
       </main>
