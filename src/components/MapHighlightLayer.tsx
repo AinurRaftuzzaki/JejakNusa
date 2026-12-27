@@ -7,22 +7,29 @@ export interface MapHighlightLayerProps {
 
 function MapHighlightLayerComponent({ pathByCode }: MapHighlightLayerProps) {
   const hoveredProvinceId = useMapStore((s) => s.hoveredProvinceId);
+  const selectedProvinceId = useMapStore((s) => s.selectedProvinceId);
 
-  if (!hoveredProvinceId) {
-    return null;
-  }
+  const hoveredPath = hoveredProvinceId ? pathByCode[hoveredProvinceId] : undefined;
+  const selectedPath = selectedProvinceId ? pathByCode[selectedProvinceId] : undefined;
 
-  const d = pathByCode[hoveredProvinceId];
-  if (!d) {
+  if (!hoveredPath && !selectedPath) {
     return null;
   }
 
   return (
     <g className="pointer-events-none" aria-hidden="true">
-      <path
-        d={d}
-        className="fill-white/15 stroke-slate-950 stroke-[2] dark:fill-white/10 dark:stroke-white"
-      />
+      {selectedPath && (
+        <path
+          d={selectedPath}
+          className="fill-teal-400/20 stroke-teal-900 stroke-[2.25] dark:fill-teal-300/15 dark:stroke-amber-300"
+        />
+      )}
+      {hoveredPath && hoveredProvinceId !== selectedProvinceId && (
+        <path
+          d={hoveredPath}
+          className="fill-white/15 stroke-slate-950 stroke-[1.75] dark:fill-white/10 dark:stroke-white"
+        />
+      )}
     </g>
   );
 }

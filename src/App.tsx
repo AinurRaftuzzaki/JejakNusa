@@ -1,6 +1,13 @@
 import { useMemo } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { AlertCircle, MapPin, RefreshCw } from 'lucide-react';
-import { ChoroplethLegend, IndicatorSelector, IndonesiaMap, YearSlider } from '@/components';
+import {
+  ChoroplethLegend,
+  IndicatorSelector,
+  IndonesiaMap,
+  ProvinceDetailPanel,
+  YearSlider,
+} from '@/components';
 import { dataset, getIndicatorById, getProvinceValue } from '@/data';
 import { GEO_SOURCE_METADATA } from '@/data/geo-metadata';
 import { useProvincesGeoJson } from '@/hooks';
@@ -13,6 +20,7 @@ export function App() {
   const { data: geojson, loading, error, retry } = useProvincesGeoJson();
   const indicatorId = useMapStore((s) => s.indicatorId);
   const year = useMapStore((s) => s.year);
+  const selectedProvinceId = useMapStore((s) => s.selectedProvinceId);
 
   const indicator = getIndicatorById(indicatorId);
 
@@ -61,7 +69,7 @@ export function App() {
             </div>
           </div>
           <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-            Fase 6 · Time Slider &amp; Animasi Tahun
+            Fase 7 · Panel Detail Provinsi
           </span>
         </div>
       </header>
@@ -102,25 +110,35 @@ export function App() {
         )}
 
         {!loading && !error && geojson && (
-          <>
-            <IndonesiaMap
-              geojson={geojson}
-              colorByCode={colorByCode}
-              valueByCode={valueByCode}
-              ranksByCode={ranksByCode}
-              indicatorId={indicatorId}
-              indicatorName={indicator.shortName}
-              unit={indicator.unit}
-              decimals={indicator.decimals}
-              year={year}
-            />
-            <ChoroplethLegend
-              title={indicator.shortName}
-              unit={indicator.unit}
-              bins={bins}
-              hasMissingData={hasMissingData}
-            />
-          </>
+          <div
+            className={`grid grid-cols-1 items-start gap-4 ${
+              selectedProvinceId ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : ''
+            }`}
+          >
+            <div className="flex flex-col gap-4">
+              <IndonesiaMap
+                geojson={geojson}
+                colorByCode={colorByCode}
+                valueByCode={valueByCode}
+                ranksByCode={ranksByCode}
+                indicatorId={indicatorId}
+                indicatorName={indicator.shortName}
+                unit={indicator.unit}
+                decimals={indicator.decimals}
+                year={year}
+              />
+              <ChoroplethLegend
+                title={indicator.shortName}
+                unit={indicator.unit}
+                bins={bins}
+                hasMissingData={hasMissingData}
+              />
+            </div>
+
+            <AnimatePresence>
+              {selectedProvinceId && <ProvinceDetailPanel ranksByCode={ranksByCode} />}
+            </AnimatePresence>
+          </div>
         )}
       </main>
 

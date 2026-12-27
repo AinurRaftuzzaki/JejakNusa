@@ -1,4 +1,13 @@
-import { memo, useCallback, useMemo, useRef, type FocusEvent, type PointerEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import type { IndonesiaGeoJson } from '@/data/geo-metadata';
 import { formatNumber } from '@/lib/format';
 import { createIndonesiaProjection, getFeaturePath } from '@/lib/geo';
@@ -46,6 +55,7 @@ function IndonesiaMapComponent({
 }: IndonesiaMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const setHoveredProvinceId = useMapStore((s) => s.setHoveredProvinceId);
+  const setSelectedProvinceId = useMapStore((s) => s.setSelectedProvinceId);
 
   const { projectedPaths, pathByCode } = useMemo(() => {
     const { pathGenerator } = createIndonesiaProjection(geojson, width, height, 18);
@@ -93,6 +103,33 @@ function IndonesiaMapComponent({
     setHoveredProvinceId(null);
   }, [setHoveredProvinceId]);
 
+  const handleClick = useCallback(
+    (event: MouseEvent<SVGGElement>) => {
+      const code = extractProvinceCode(event.target);
+      if (code) {
+        const current = useMapStore.getState().selectedProvinceId;
+        setSelectedProvinceId(current === code ? null : code);
+      }
+    },
+    [setSelectedProvinceId],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<SVGGElement>) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        const code = extractProvinceCode(event.target);
+        if (code) {
+          event.preventDefault();
+          const current = useMapStore.getState().selectedProvinceId;
+          setSelectedProvinceId(current === code ? null : code);
+        }
+      } else if (event.key === 'Escape') {
+        setSelectedProvinceId(null);
+      }
+    },
+    [setSelectedProvinceId],
+  );
+
   return (
     <div
       ref={containerRef}
@@ -109,6 +146,8 @@ function IndonesiaMapComponent({
           onPointerLeave={handlePointerLeave}
           onFocus={handleFocus}
           onBlur={handleBlur}
+          onClick={handleClick}
+          onKeyDown={handleKeyDown}
         >
           {projectedPaths.map((province) => {
             const fillColor = colorByCode[province.code] ?? '#e2e8f0';
