@@ -6,6 +6,7 @@ import { GEO_SOURCE_METADATA } from '@/data/geo-metadata';
 import { useProvincesGeoJson } from '@/hooks';
 import { computeIndicatorDomain, createChoroplethScale } from '@/lib/choropleth';
 import { formatNumber } from '@/lib/format';
+import { computeProvinceRanks } from '@/lib/ranking';
 import { useMapStore } from '@/store';
 
 export function App() {
@@ -15,9 +16,11 @@ export function App() {
 
   const indicator = getIndicatorById(indicatorId);
 
-  const { bins, colorByCode, valueByCode, hasMissingData } = useMemo(() => {
+  const { bins, colorByCode, valueByCode, ranksByCode, hasMissingData } = useMemo(() => {
     const domain = computeIndicatorDomain(dataset.provinces, indicatorId, year);
     const scale = createChoroplethScale(domain, indicator.colorScheme, indicator.decimals, 5);
+    const ascending = indicator.higherIsBetter === false;
+    const ranks = computeProvinceRanks(dataset.provinces, indicatorId, year, ascending);
 
     const colors: Record<string, string> = {};
     const values: Record<string, number | null> = {};
@@ -36,9 +39,10 @@ export function App() {
       bins: scale.bins,
       colorByCode: colors,
       valueByCode: values,
+      ranksByCode: ranks,
       hasMissingData: missing,
     };
-  }, [indicatorId, year, indicator.colorScheme, indicator.decimals]);
+  }, [indicatorId, year, indicator.colorScheme, indicator.decimals, indicator.higherIsBetter]);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -57,7 +61,7 @@ export function App() {
             </div>
           </div>
           <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-            Fase 4 · Choropleth &amp; Indikator
+            Fase 5 · Tooltip &amp; Highlight
           </span>
         </div>
       </header>
@@ -102,9 +106,12 @@ export function App() {
               geojson={geojson}
               colorByCode={colorByCode}
               valueByCode={valueByCode}
-              indicatorName={indicator.name}
+              ranksByCode={ranksByCode}
+              indicatorId={indicatorId}
+              indicatorName={indicator.shortName}
               unit={indicator.unit}
               decimals={indicator.decimals}
+              year={year}
             />
             <ChoroplethLegend
               title={indicator.shortName}
