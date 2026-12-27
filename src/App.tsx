@@ -1,7 +1,18 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { AlertCircle, Check, Download, ImageDown, MapPin, RefreshCw, Share2 } from 'lucide-react';
 import {
+  AlertCircle,
+  Check,
+  Download,
+  ImageDown,
+  MapPin,
+  Moon,
+  RefreshCw,
+  Share2,
+  Sun,
+} from 'lucide-react';
+import {
+  AccessibleDataTable,
   ChoroplethLegend,
   ComparisonPanel,
   FilterToolbar,
@@ -13,7 +24,7 @@ import {
 } from '@/components';
 import { dataset, getIndicatorById, getProvinceValue } from '@/data';
 import { GEO_SOURCE_METADATA } from '@/data/geo-metadata';
-import { useProvincesGeoJson, useUrlSync } from '@/hooks';
+import { useProvincesGeoJson, useTheme, useUrlSync } from '@/hooks';
 import { computeIndicatorDomain, createChoroplethScale } from '@/lib/choropleth';
 import { buildIndicatorCsv, downloadCsvFile } from '@/lib/exportCsv';
 import { exportMapToPng } from '@/lib/exportPng';
@@ -24,6 +35,7 @@ import { useMapStore } from '@/store';
 
 export function App() {
   useUrlSync();
+  const { isDark, toggleTheme } = useTheme();
   const { data: geojson, loading, error, retry } = useProvincesGeoJson();
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
@@ -53,7 +65,7 @@ export function App() {
     for (const province of dataset.provinces) {
       const val = getProvinceValue(province, indicatorId, year);
       values[province.id] = val;
-      colors[province.id] = scale.getColor(val, false);
+      colors[province.id] = scale.getColor(val, isDark);
       if (val === null) {
         missing = true;
       }
@@ -67,7 +79,14 @@ export function App() {
       ranksByCode: ranks,
       hasMissingData: missing,
     };
-  }, [indicatorId, year, indicator.colorScheme, indicator.decimals, indicator.higherIsBetter]);
+  }, [
+    indicatorId,
+    year,
+    indicator.colorScheme,
+    indicator.decimals,
+    indicator.higherIsBetter,
+    isDark,
+  ]);
 
   const matchedProvinceIds = useMemo(
     () => getMatchedProvinceIds(dataset.provinces, indicatorId, year, searchQuery, valueRange),
@@ -101,7 +120,7 @@ export function App() {
         filename: `jejaknusa-${indicator.id}-${String(year)}.png`,
         title: `JejakNusa — ${indicator.name} (${String(year)})`,
         subtitle: `Satuan: ${indicator.unit} · Cakupan: 38 Provinsi Indonesia`,
-        isDark: document.documentElement.classList.contains('dark'),
+        isDark,
       });
     } finally {
       setExportingPng(false);
@@ -109,7 +128,17 @@ export function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-teal-600 focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+      >
+        Lewati ke konten utama
+      </a>
+
+      <div role="status" aria-live="polite" className="sr-only">
+        Menampilkan {indicator.name} tahun {year} untuk {matchedProvinceIds.size} provinsi.
+      </div>
       <header className="border-b border-slate-200 bg-white/80 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/80">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
@@ -162,14 +191,32 @@ export function App() {
               <span>CSV</span>
             </button>
 
-            <span className="hidden rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 sm:inline-block dark:bg-teal-950 dark:text-teal-300">
-              Fase 12 · URL &amp; Ekspor
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+              aria-pressed={isDark}
+              title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {isDark ? (
+                <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            <span className="hidden rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 md:inline-block dark:bg-teal-950 dark:text-teal-300">
+              BPS · 38 Provinsi
             </span>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
+      <main
+        id="main-content"
+        className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6"
+      >
         <IndicatorSelector />
         <YearSlider />
         <FilterToolbar
@@ -244,6 +291,10 @@ export function App() {
 
             <RankingBarChart colorByCode={colorByCode} matchedProvinceIds={matchedProvinceIds} />
             <ComparisonPanel />
+            <AccessibleDataTable
+              ranksByCode={ranksByCode}
+              matchedProvinceIds={matchedProvinceIds}
+            />
           </>
         )}
       </main>

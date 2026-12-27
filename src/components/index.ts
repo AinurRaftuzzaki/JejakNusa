@@ -1,3 +1,4 @@
+export { AccessibleDataTable } from './AccessibleDataTable';
 export { ChoroplethLegend } from './ChoroplethLegend';
 export { ComparisonPanel } from './ComparisonPanel';
 export { FilterToolbar } from './FilterToolbar';
