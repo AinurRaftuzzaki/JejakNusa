@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { AlertCircle, MapPin, RefreshCw } from 'lucide-react';
+import { AlertCircle, Check, Download, ImageDown, MapPin, RefreshCw, Share2 } from 'lucide-react';
 import {
   ChoroplethLegend,
   ComparisonPanel,
@@ -13,15 +13,20 @@ import {
 } from '@/components';
 import { dataset, getIndicatorById, getProvinceValue } from '@/data';
 import { GEO_SOURCE_METADATA } from '@/data/geo-metadata';
-import { useProvincesGeoJson } from '@/hooks';
+import { useProvincesGeoJson, useUrlSync } from '@/hooks';
 import { computeIndicatorDomain, createChoroplethScale } from '@/lib/choropleth';
+import { buildIndicatorCsv, downloadCsvFile } from '@/lib/exportCsv';
+import { exportMapToPng } from '@/lib/exportPng';
 import { getMatchedProvinceIds } from '@/lib/filter';
 import { formatNumber } from '@/lib/format';
 import { computeProvinceRanks } from '@/lib/ranking';
 import { useMapStore } from '@/store';
 
 export function App() {
+  useUrlSync();
   const { data: geojson, loading, error, retry } = useProvincesGeoJson();
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [exportingPng, setExportingPng] = useState(false);
   const indicatorId = useMapStore((s) => s.indicatorId);
   const year = useMapStore((s) => s.year);
   const selectedProvinceId = useMapStore((s) => s.selectedProvinceId);
@@ -69,10 +74,44 @@ export function App() {
     [indicatorId, year, searchQuery, valueRange],
   );
 
+  const handleShareUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedUrl(true);
+      window.setTimeout(() => {
+        setCopiedUrl(false);
+      }, 2000);
+    } catch {
+      // Abaikan jika clipboard diblokir browser
+    }
+  };
+
+  const handleExportCsv = () => {
+    const csv = buildIndicatorCsv(dataset.provinces, indicator, year);
+    downloadCsvFile(`jejaknusa-${indicator.id}-${String(year)}.csv`, csv);
+  };
+
+  const handleExportPng = async () => {
+    const svgEl = document.getElementById('jejaknusa-map-svg');
+    if (!(svgEl instanceof SVGSVGElement)) return;
+    setExportingPng(true);
+    try {
+      await exportMapToPng({
+        svgElement: svgEl,
+        filename: `jejaknusa-${indicator.id}-${String(year)}.png`,
+        title: `JejakNusa — ${indicator.name} (${String(year)})`,
+        subtitle: `Satuan: ${indicator.unit} · Cakupan: 38 Provinsi Indonesia`,
+        isDark: document.documentElement.classList.contains('dark'),
+      });
+    } finally {
+      setExportingPng(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="border-b border-slate-200 bg-white/80 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 text-white">
               <MapPin className="h-5 w-5" aria-hidden="true" />
@@ -85,9 +124,48 @@ export function App() {
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-            Fase 11 · Pencarian &amp; Filter Nilai
-          </span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void handleShareUrl();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {copiedUrl ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{copiedUrl ? 'Tautan Tersalin' : 'Bagikan'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                void handleExportPng();
+              }}
+              disabled={!geojson || exportingPng}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <ImageDown className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{exportingPng ? 'Menyimpan...' : 'PNG'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>CSV</span>
+            </button>
+
+            <span className="hidden rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 sm:inline-block dark:bg-teal-950 dark:text-teal-300">
+              Fase 12 · URL &amp; Ekspor
+            </span>
+          </div>
         </div>
       </header>
 

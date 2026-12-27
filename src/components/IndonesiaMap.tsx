@@ -239,6 +239,7 @@ function IndonesiaMapComponent({
       )}
 
       <svg
+        id="jejaknusa-map-svg"
         ref={svgRef}
         viewBox={`0 0 ${String(width)} ${String(height)}`}
         role="img"
