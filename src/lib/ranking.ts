@@ -46,3 +46,44 @@ export function computeProvinceRanks(
 
   return result;
 }
+
+export interface RankedProvinceItem {
+  province: ProvinceRecord;
+  value: number | null;
+  rank: number | null;
+}
+
+/**
+ * Mengembalikan daftar provinsi terurut beserta peringkat dan nilainya untuk bar chart.
+ * Provinsi dengan nilai null ditempatkan di bagian akhir daftar.
+ */
+export function getRankedProvinces(
+  provinces: readonly ProvinceRecord[],
+  indicatorId: IndicatorId,
+  year: number,
+  ascending = false,
+  reverseOrder = false,
+): RankedProvinceItem[] {
+  const ranks = computeProvinceRanks(provinces, indicatorId, year, ascending);
+
+  const withValue: RankedProvinceItem[] = [];
+  const withoutValue: RankedProvinceItem[] = [];
+
+  for (const province of provinces) {
+    const val = getProvinceValue(province, indicatorId, year);
+    const rankInfo = ranks[province.id];
+    if (val !== null && rankInfo) {
+      withValue.push({ province, value: val, rank: rankInfo.rank });
+    } else {
+      withoutValue.push({ province, value: null, rank: null });
+    }
+  }
+
+  withValue.sort((a, b) => {
+    const rankA = a.rank ?? Number.MAX_SAFE_INTEGER;
+    const rankB = b.rank ?? Number.MAX_SAFE_INTEGER;
+    return reverseOrder ? rankB - rankA : rankA - rankB;
+  });
+
+  return [...withValue, ...withoutValue];
+}

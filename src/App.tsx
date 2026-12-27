@@ -6,6 +6,7 @@ import {
   IndicatorSelector,
   IndonesiaMap,
   ProvinceDetailPanel,
+  RankingBarChart,
   YearSlider,
 } from '@/components';
 import { dataset, getIndicatorById, getProvinceValue } from '@/data';
@@ -69,7 +70,7 @@ export function App() {
             </div>
           </div>
           <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-            Fase 8 · Zoom, Pan &amp; Reset
+            Fase 9 · Bar Chart Peringkat Tersinkron
           </span>
         </div>
       </header>
@@ -110,35 +111,39 @@ export function App() {
         )}
 
         {!loading && !error && geojson && (
-          <div
-            className={`grid grid-cols-1 items-start gap-4 ${
-              selectedProvinceId ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : ''
-            }`}
-          >
-            <div className="flex flex-col gap-4">
-              <IndonesiaMap
-                geojson={geojson}
-                colorByCode={colorByCode}
-                valueByCode={valueByCode}
-                ranksByCode={ranksByCode}
-                indicatorId={indicatorId}
-                indicatorName={indicator.shortName}
-                unit={indicator.unit}
-                decimals={indicator.decimals}
-                year={year}
-              />
-              <ChoroplethLegend
-                title={indicator.shortName}
-                unit={indicator.unit}
-                bins={bins}
-                hasMissingData={hasMissingData}
-              />
+          <>
+            <div
+              className={`grid grid-cols-1 items-start gap-4 ${
+                selectedProvinceId ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : ''
+              }`}
+            >
+              <div className="flex flex-col gap-4">
+                <IndonesiaMap
+                  geojson={geojson}
+                  colorByCode={colorByCode}
+                  valueByCode={valueByCode}
+                  ranksByCode={ranksByCode}
+                  indicatorId={indicatorId}
+                  indicatorName={indicator.shortName}
+                  unit={indicator.unit}
+                  decimals={indicator.decimals}
+                  year={year}
+                />
+                <ChoroplethLegend
+                  title={indicator.shortName}
+                  unit={indicator.unit}
+                  bins={bins}
+                  hasMissingData={hasMissingData}
+                />
+              </div>
+
+              <AnimatePresence>
+                {selectedProvinceId && <ProvinceDetailPanel ranksByCode={ranksByCode} />}
+              </AnimatePresence>
             </div>
 
-            <AnimatePresence>
-              {selectedProvinceId && <ProvinceDetailPanel ranksByCode={ranksByCode} />}
-            </AnimatePresence>
-          </div>
+            <RankingBarChart colorByCode={colorByCode} />
+          </>
         )}
       </main>
 
